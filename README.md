@@ -2,7 +2,7 @@
 
 Repositorio de portfolio para validar sintaxis, *guardrails* de seguridad/FinOps y plan de Terraform **sin credenciales reales de Google Cloud ni `apply`**, además de comentar automáticamente el **impacto económico (€/mes) de cada cambio en Pull Request** antes de hacer *merge* a `main`.
 
-> **Demo en vivo:** consulta la Pull Request abierta (`feat/scale-up-vm`) en la pestaña **Pull requests** para ver el comentario automático de Infracost comparando `e2-medium` frente a `n2-standard-4` en `europe-southwest1`.
+> **Demo en vivo:** consulta la [Pull Request #1 (`feat/scale-up-vm`)](https://github.com/d-recuero/tf-gcp-infracost-lab/pull/1) para ver el comentario automático real de Infracost comparando `e2-medium` frente a `n2-standard-4` en `europe-southwest1` (`+98 €/mes`, de `114 €` a `212 €/mes`).
 
 ---
 
@@ -26,21 +26,23 @@ Repositorio de portfolio para validar sintaxis, *guardrails* de seguridad/FinOps
 Cada vez que una Pull Request modifica `.tf` o `.tfvars`, GitHub Actions calcula la línea base de `main` y publica el diferencial mensual en euros:
 
 ```text
-Project: head
+Project: d-recuero/tf-gcp-infracost-lab
 
- Name                                      Monthly Qty  Unit   Monthly Cost
+~ google_compute_instance.app_vm
+  +€98 (€29 → €127)
 
- google_compute_instance.app_vm
- ├─ Instance usage (Linux/UNIX, on-demand,
- │  e2-medium -> n2-standard-4)                    730  hours       +€118.40 (€27.10 -> €145.50)
+    ~ Instance usage (Linux/UNIX, on-demand, e2-medium → n2-standard-4)
+      +€98 (€27 → €125)
 
- OVERALL TOTAL                                                      +€118.40 (€103.80 -> €222.20 / +114%)
+Monthly cost change for d-recuero/tf-gcp-infracost-lab
+Amount:  +€98 (EUR) (€114 → €212)
+Percent: +86%
 ```
 
 Antes de aprobar o pulsar **Merge pull request**, revisa siempre estos **5 puntos**:
 
 1. **Multiplica mentalmente por 12 (impacto anual):**
-   Subir una máquina `+118 €/mes` compromete **`+1.416 €/año`** en un solo recurso. Pregúntate siempre si es `pro` o un entorno `dev`/`pre` donde basta una serie `e2`.
+   Subir una máquina `+98 €/mes` compromete **`+1.176 €/año`** en un solo recurso. Pregúntate siempre si es `pro` o un entorno `dev`/`pre` donde basta una serie `e2`.
 2. **Distingue coste fijo (`730 hours`) de coste por uso (`Cost depends on usage`):**
    - **Fijos (VM, Cloud SQL, Discos):** Google Cloud los factura 730 h/mes aunque tengan 0 peticiones.
    - **Variables (GCS, red, Cloud Run a escala cero):** `€0.00` no significa gratis; significa que dependerá del uso real.
