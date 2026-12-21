@@ -2,6 +2,7 @@
 
 Repositorio de portfolio para validar sintaxis, *guardrails* de seguridad/FinOps y plan de Terraform **sin credenciales reales de Google Cloud ni `apply`**, además de comentar automáticamente el **impacto económico (€/mes) de cada cambio en Pull Request** antes de hacer *merge* a `main`.
 
+> **Guía paso a paso (instalación, prueba offline y adaptación a GCP real):** [d-recuero.github.io/guia-infracost.html](https://d-recuero.github.io/guia-infracost.html)
 > **Demo en vivo:** consulta la [Pull Request #1 (`feat/scale-up-vm`)](https://github.com/d-recuero/tf-gcp-infracost-lab/pull/1) para ver el comentario automático real de Infracost comparando `e2-medium` frente a `n2-standard-4` en `europe-southwest1` (`+98 €/mes`, de `114 €` a `212 €/mes`).
 
 ---
