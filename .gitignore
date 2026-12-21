@@ -1,0 +1,25 @@
+# Directorios locales de Terraform
+**/.terraform/*
+.terraform.lock.hcl
+
+# Archivos de estado y planes (nunca versionar en Git)
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+tfplan*
+*.tfplan
+
+# Variables sensibles o locales (terraform.tfvars SÍ se versiona para que CI/Infracost evalúe el sizing)
+*.secret.tfvars
+*.local.tfvars
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Credenciales accidentales (prohibido guardar JSONs de Service Account en el repo)
+*credentials*.json
+*service-account*.json
+*.pem
+*.key

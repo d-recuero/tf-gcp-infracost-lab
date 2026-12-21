@@ -1,0 +1,111 @@
+name: Terraform GCP & Infracost FinOps
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.tf'
+      - '**.tfvars'
+      - '**.tftest.hcl'
+      - '.github/workflows/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - '**.tf'
+      - '**.tfvars'
+      - '**.tftest.hcl'
+      - '.github/workflows/**'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  terraform-ci:
+    name: Terraform CI (fmt, validate, plan, test)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive -diff
+
+      - name: Terraform Init (sin backend remoto)
+        run: terraform init -backend=false -input=false
+
+      - name: Terraform Validate
+        run: terraform validate
+
+      - name: Terraform Plan (offline, sin credenciales reales ni apply)
+        run: terraform plan -refresh=false -input=false -lock=false -out=tfplan.binary
+
+      - name: Terraform Policy Tests (mock_provider)
+        run: terraform test
+
+  infracost:
+    name: Infracost FinOps Diff
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Verificar secret INFRACOST_API_KEY
+        env:
+          HAS_KEY: ${{ secrets.INFRACOST_API_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::error::Falta configurar el secret INFRACOST_API_KEY en Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Setup Infracost CLI
+        uses: infracost/actions/setup@v3
+        with:
+          api-key: ${{ secrets.INFRACOST_API_KEY }}
+          currency: EUR
+
+      - name: Checkout rama base (main)
+        uses: actions/checkout@v4
+        with:
+          ref: '${{ github.event.pull_request.base.ref }}'
+          path: base
+
+      - name: Generar línea base de costes (main)
+        run: |
+          infracost breakdown \
+            --path=base \
+            --format=json \
+            --out-file=/tmp/infracost-base.json
+
+      - name: Checkout rama de la PR
+        uses: actions/checkout@v4
+        with:
+          path: head
+
+      - name: Calcular diff de costes (PR vs main)
+        run: |
+          infracost diff \
+            --path=head \
+            --format=json \
+            --compare-to=/tmp/infracost-base.json \
+            --out-file=/tmp/infracost-diff.json
+
+      - name: Publicar o actualizar comentario en la PR
+        run: |
+          infracost comment github \
+            --path=/tmp/infracost-diff.json \
+            --repo=$GITHUB_REPOSITORY \
+            --github-token=${{ github.token }} \
+            --pull-request=${{ github.event.pull_request.number }} \
+            --behavior=update
